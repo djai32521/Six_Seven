@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>식스 앤 세븐 — 손으로 6과 7을 저글링하는 AR 웹 게임 (Google AI Studio · Gemini)</title>
+<meta name="description" content="웹캠에 비친 내 손으로 숫자 6과 7 캐릭터를 튕겨 저글링하는 AR 게임. 손 추적이 없으면 마우스·터치·키보드로 플레이. Gemini가 미션을 만들고, 테마를 말하면 6·7 픽셀 스프라이트를 새로 그려 줍니다. 무료, 설치 없음, 한국어/영어.">
+<meta name="keywords" content="식스 앤 세븐, 6 7, 저글링 게임, AR 게임, 손 추적 게임, 웹캠 게임, MediaPipe, 웹 게임, Google AI Studio, Gemini API, AI 게임, juggling game, hand tracking">
+<link rel="canonical" href="https://djai32521.github.io/Six_Seven/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="식스 앤 세븐 — 손으로 6과 7을 저글링하는 AR 게임">
+<meta property="og:description" content="6! 7! 6! 7! 손으로 숫자 캐릭터를 튕겨 보세요. Gemini가 미션과 스프라이트를 만들어 줍니다.">
+<meta property="og:url" content="https://djai32521.github.io/Six_Seven/">
+<meta property="og:image" content="https://djai32521.github.io/Six_Seven/og.png">
+<meta name="theme-color" content="#7c3aed">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='80'>6️⃣</text></svg>">
+<link rel="stylesheet" href="styles.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"VideoGame","name":"식스 앤 세븐 (Six & Seven)","url":"https://djai32521.github.io/Six_Seven/","applicationCategory":"GameApplication","operatingSystem":"Web","inLanguage":["ko","en"],"genre":"AR juggling","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW"},"description":"손 추적(MediaPipe, 선택)으로 숫자 6과 7 캐릭터를 저글링하는 AR 웹 게임. Google AI Studio의 Gemini API가 미션과 픽셀 스프라이트를 생성합니다."}
+</script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="logo">🤹</span><div><b data-i18n="appName">식스 앤 세븐</b><small data-i18n="tagline">Google AI Studio · Gemini로 만든 AR 저글링</small></div></div>
+  <div class="tools">
+    <span id="demoBadge" class="badge" hidden>DEMO</span>
+    <button id="camBtn" class="ghost" data-i18n="camOn">✋ 손 추적 AR</button>
+    <button id="soundBtn" class="ghost icon" aria-label="sound">🔊</button>
+    <button id="langBtn" class="ghost" aria-label="language">EN</button>
+    <button id="keyBtn" class="ghost" data-i18n="apiKey">API 키</button>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stage" id="stage">
+    <video id="cam" playsinline muted hidden></video>
+    <canvas id="cv" aria-label="juggling stage"></canvas>
+    <div class="hud">
+      <span class="pill"><small data-i18n="score">점수</small><b id="hScore">0</b></span>
+      <span class="pill"><small>⏱</small><b id="hTime">60</b></span>
+      <span class="pill"><small data-i18n="chain">6-7 체인</small><b id="hChain">0</b></span>
+      <span class="pill hearts" id="hHearts">❤️❤️❤️</span>
+    </div>
+    <section id="menu" class="overlay">
+      <div class="panel">
+        <div class="kick" data-i18n="kick">AI STUDIO 게임 · AR 숫자 저글링</div>
+        <h1 data-i18n="heroTitle"><em>6!</em> <em class="s">7!</em> <em>6!</em> <em class="s">7!</em><br>떨어뜨리지 마세요</h1>
+        <p data-i18n="heroSub">통통 튀는 숫자 친구 6과 7을 손바닥으로 튕겨 60초 동안 저글링하세요. 6과 7을 번갈아 치면 체인 배수가 올라가요. 웹캠이 있으면 내 손이 그대로 라켓이 되는 AR 모드!</p>
+        <div class="row">
+          <button id="playBtn" class="primary big" data-i18n="play">🖱️ 마우스·터치로 시작</button>
+          <button id="playCamBtn" class="ghost big" data-i18n="playCam">✋ 손 추적 AR로 시작</button>
+        </div>
+        <p class="small" data-i18n="camNote">카메라 영상은 이 브라우저 화면에만 그려지고 어디에도 전송되지 않아요.</p>
+      </div>
+    </section>
+    <section id="over" class="overlay" hidden>
+      <div class="panel">
+        <div class="kick" data-i18n="overKick">라운드 종료!</div>
+        <h1 id="overScore">0</h1>
+        <div class="kpis" id="kpis"></div>
+        <div class="row"><button id="againBtn" class="primary big" data-i18n="again">🔁 한 판 더</button></div>
+      </div>
+    </section>
+  </div>
+
+  <aside class="side">
+    <div class="card">
+      <h3 data-i18n="missionTitle">🎯 미션</h3>
+      <div id="missionName" class="mname"></div>
+      <ul id="missions" class="missions"></ul>
+      <form id="missionForm" class="inrow"><input id="missionIn" maxlength="40" autocomplete="off" data-i18n-ph="missionPh" placeholder="예: 7을 편애하는 미션, 고수용"><button id="missionBtn" class="primary" data-i18n="make">AI 생성</button></form>
+    </div>
+    <div class="card">
+      <h3 data-i18n="skinTitle">🎨 AI 스프라이트</h3>
+      <div class="skinRow"><canvas id="prev6" width="60" height="60"></canvas><canvas id="prev7" width="60" height="60"></canvas><div><b id="skinName"></b><small id="skinCheer" class="muted"></small></div></div>
+      <form id="skinForm" class="inrow"><input id="skinIn" maxlength="40" autocomplete="off" data-i18n-ph="skinPh" placeholder="예: 수박, 로봇, 우주"><button id="skinBtn" class="primary" data-i18n="draw">그리기</button></form>
+      <small class="muted" data-i18n="skinHelp">테마를 말하면 Gemini가 6과 7의 픽셀 스프라이트(팔레트 + 픽셀 행)를 JSON으로 그려요.</small>
+    </div>
+    <div class="card how">
+      <ul>
+        <li data-i18n="how1">✋ 손바닥(또는 마우스·손가락)을 숫자 아래로 → 튕기기</li>
+        <li data-i18n="how2">🔁 6 → 7 → 6 → 7 번갈아 치면 체인 배수 UP</li>
+        <li data-i18n="how3">⌨️ 방향키로도 손을 움직일 수 있어요</li>
+        <li data-i18n="how4">❤️ 바닥에 떨어뜨리면 하트 −1 (3개)</li>
+      </ul>
+    </div>
+  </aside>
+</main>
+
+<footer class="foot">
+  <span data-i18n="foot">API 키는 이 브라우저(localStorage)에만 저장되며 Google Gemini API 외 어디에도 전송되지 않습니다.</span>
+  <a href="https://github.com/djai32521/Six_Seven" target="_blank" rel="noopener">GitHub</a>
+</footer>
+
+<dialog id="keyDlg">
+  <form method="dialog">
+    <h3 data-i18n="keyTitle">Gemini API 키 설정</h3>
+    <p class="muted" data-i18n="keyHelp">Google AI Studio(aistudio.google.com) → Get API key에서 무료로 발급받을 수 있습니다. 키가 없어도 게임은 그대로 플레이할 수 있어요.</p>
+    <label>API Key<input id="keyIn" type="password" placeholder="AIza..." autocomplete="off"></label>
+    <label><span data-i18n="model">모델</span>
+      <select id="modelSel">
+        <option value="gemini-4-neon" data-i18n="mNeon">gemini-4-neon — 기본 · 빠름</option>
+        <option value="gemini-4-carbon" data-i18n="mCarbon">gemini-4-carbon — 최고 성능</option>
+        <option value="gemini-helium" data-i18n="mHelium">gemini-helium — 가벼움</option>
+        <option value="custom" data-i18n="mCustom">직접 입력…</option>
+      </select>
+    </label>
+    <input id="modelCustom" class="custom" placeholder="model id" hidden>
+    <div class="row end"><button value="cancel" class="ghost" data-i18n="cancel">취소</button><button id="keySave" value="ok" class="primary" data-i18n="save">저장</button></div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
