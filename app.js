@@ -160,7 +160,7 @@ function juggle(b, h) {
   (b.n === 6 ? SFX.hit6 : SFX.hit7)(G.chain);
   shout(b.n === 6 ? "SIX!" : "SEVEN!", b.x, b.y - BR - 10, b.n === 6 ? "#ff5c7a" : "#14b8a6");
   if (G.chain && G.chain % 2 === 0) { SFX.pair(); shout(mult > 1 ? `6-7! x${mult}` : "6-7!", LW / 2, 170, "#7c3aed", true); }
-  if (!G.spawned7 && G.juggles >= 5) { G.spawned7 = true; G.balls.push(newBall(7, LW * 0.6)); shout(t("sevenArrives"), LW / 2, 230, "#14b8a6", true); }
+  if (!G.spawned7 && G.juggles >= 3) { G.spawned7 = true; G.balls.push(newBall(7, LW * 0.6)); shout(t("sevenArrives"), LW / 2, 230, "#14b8a6", true); }
 }
 function update(dt) {
   G.t += dt;
@@ -185,7 +185,7 @@ function update(dt) {
     b.vy += GRAV * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += b.vr * dt; b.cd -= dt; b.sq += (1 - b.sq) * Math.min(1, dt * 10);
     if (b.x < BR) { b.x = BR; b.vx = Math.abs(b.vx) * 0.8; } if (b.x > LW - BR) { b.x = LW - BR; b.vx = -Math.abs(b.vx) * 0.8; }
     if (b.y < BR && b.vy < 0) { b.y = BR; b.vy = Math.abs(b.vy) * 0.5; }
-    if (b.y < 180 && !b.peak) { b.peak = true; G.high++; shout(t("high"), b.x, b.y + BR + 30, "#f59e0b"); }
+    if (b.y < 180 && b.vy < 0 && !b.peak) { b.peak = true; G.high++; shout(t("high"), b.x, b.y + BR + 30, "#f59e0b"); }
     if (b.vy > 0 && b.y > 300) b.peak = false;
     for (const h of hands) {
       if (!h.on) continue;
